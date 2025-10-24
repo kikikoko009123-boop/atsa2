@@ -5,7 +5,8 @@ import { useProducts } from '../hooks/useProducts';
 import { collection, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../config/firebase';
-import { Plus, Edit2, Trash2, LogOut, Home, Upload, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, LogOut, Home, Upload, X, Database } from 'lucide-react';
+import { seedProducts } from '../utils/seedProducts';
 
 export function AdminDashboard() {
   const { isAdmin, logout } = useAuth();
@@ -22,6 +23,7 @@ export function AdminDashboard() {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isAdmin) {
@@ -126,6 +128,26 @@ export function AdminDashboard() {
     navigate('/');
   };
 
+  const handleSeedProducts = async () => {
+    if (!confirm('This will add all initial products to the database. Continue?')) {
+      return;
+    }
+
+    setSeeding(true);
+    try {
+      const results = await seedProducts();
+      alert(`Seeding complete!\nSuccess: ${results.success.length}\nFailed: ${results.failed.length}`);
+      if (results.failed.length > 0) {
+        console.error('Failed products:', results.failed);
+      }
+    } catch (error) {
+      console.error('Error seeding products:', error);
+      alert('Failed to seed products. Check console for details.');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow-sm">
@@ -158,18 +180,30 @@ export function AdminDashboard() {
       <div className="container mx-auto px-6 py-8">
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-3xl font-bold text-[#3d4f5c]">Products</h2>
-          <button
-            onClick={() => {
-              setEditingProduct(null);
-              setFormData({ title: '', description: '', imageUrl: '', slug: '' });
-              setUploadedFile(null);
-              setShowModal(true);
-            }}
-            className="flex items-center gap-2 bg-[#3d4f5c] text-white px-6 py-3 rounded-lg hover:bg-[#2d3f4c] transition font-semibold"
-          >
-            <Plus className="w-5 h-5" />
-            Add Product
-          </button>
+          <div className="flex gap-3">
+            {products.length === 0 && !loading && (
+              <button
+                onClick={handleSeedProducts}
+                disabled={seeding}
+                className="flex items-center gap-2 bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Database className="w-5 h-5" />
+                {seeding ? 'Seeding...' : 'Seed Initial Products'}
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setEditingProduct(null);
+                setFormData({ title: '', description: '', imageUrl: '', slug: '' });
+                setUploadedFile(null);
+                setShowModal(true);
+              }}
+              className="flex items-center gap-2 bg-[#3d4f5c] text-white px-6 py-3 rounded-lg hover:bg-[#2d3f4c] transition font-semibold"
+            >
+              <Plus className="w-5 h-5" />
+              Add Product
+            </button>
+          </div>
         </div>
 
         {loading ? (
