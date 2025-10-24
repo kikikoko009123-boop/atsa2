@@ -77,16 +77,31 @@ const initialProducts = [
 export async function seedProducts() {
   const results = {
     success: [] as string[],
-    failed: [] as string[]
+    failed: [] as string[],
+    error: null as string | null
   };
 
-  for (const product of initialProducts) {
-    try {
-      const docRef = await addDoc(collection(db, 'products'), product);
-      results.success.push(`${product.title} (ID: ${docRef.id})`);
-    } catch (error) {
-      results.failed.push(`${product.title}: ${error}`);
+  try {
+    console.log('Starting to seed products...');
+
+    for (const product of initialProducts) {
+      try {
+        console.log(`Adding product: ${product.title}`);
+        const docRef = await addDoc(collection(db, 'products'), product);
+        results.success.push(`${product.title} (ID: ${docRef.id})`);
+        console.log(`✓ Added: ${product.title}`);
+      } catch (error: any) {
+        console.error(`✗ Failed: ${product.title}`, error);
+        results.failed.push(`${product.title}: ${error.message || error.toString()}`);
+      }
     }
+
+    console.log('Seeding complete!');
+    console.log(`Success: ${results.success.length}, Failed: ${results.failed.length}`);
+
+  } catch (error: any) {
+    console.error('Fatal error during seeding:', error);
+    results.error = error.message || error.toString();
   }
 
   return results;

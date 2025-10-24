@@ -7,6 +7,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../config/firebase';
 import { Plus, Edit2, Trash2, LogOut, Home, Upload, X, Database } from 'lucide-react';
 import { seedProducts } from '../utils/seedProducts';
+import { FirestoreTest } from '../components/FirestoreTest';
 
 export function AdminDashboard() {
   const { isAdmin, logout } = useAuth();
@@ -129,20 +130,29 @@ export function AdminDashboard() {
   };
 
   const handleSeedProducts = async () => {
-    if (!confirm('This will add all initial products to the database. Continue?')) {
+    if (!confirm('This will add all 10 initial products to the database. Continue?')) {
       return;
     }
 
     setSeeding(true);
     try {
+      console.log('Starting seed process...');
       const results = await seedProducts();
-      alert(`Seeding complete!\nSuccess: ${results.success.length}\nFailed: ${results.failed.length}`);
-      if (results.failed.length > 0) {
+
+      if (results.error) {
+        alert(`❌ Fatal Error:\n${results.error}\n\nPlease check:\n1. Is Firestore enabled in Firebase Console?\n2. Are Firestore rules configured correctly?`);
+        console.error('Fatal error:', results.error);
+      } else if (results.failed.length > 0) {
+        alert(`⚠️ Partially Complete:\nSuccess: ${results.success.length}\nFailed: ${results.failed.length}\n\nCheck browser console for details.`);
         console.error('Failed products:', results.failed);
+        console.log('Successful products:', results.success);
+      } else {
+        alert(`✅ Success!\nAll ${results.success.length} products have been added to Firestore.`);
+        console.log('All products added successfully:', results.success);
       }
-    } catch (error) {
-      console.error('Error seeding products:', error);
-      alert('Failed to seed products. Check console for details.');
+    } catch (error: any) {
+      console.error('Unexpected error:', error);
+      alert(`❌ Unexpected Error:\n${error.message}\n\nPlease ensure:\n1. Firestore is enabled in Firebase Console\n2. Check browser console for details`);
     } finally {
       setSeeding(false);
     }
@@ -178,6 +188,12 @@ export function AdminDashboard() {
       </header>
 
       <div className="container mx-auto px-6 py-8">
+        {products.length === 0 && !loading && (
+          <div className="mb-8">
+            <FirestoreTest />
+          </div>
+        )}
+
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-3xl font-bold text-[#3d4f5c]">Products</h2>
           <div className="flex gap-3">
